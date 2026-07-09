@@ -1,7 +1,9 @@
 # Architecture — web-api & the TV↔phone transport
 
 This page documents how a phone drives the TV: the **WebRTC peer-to-peer**
-transport (backlog **P1**) and the thin signaling service that sets it up.
+transport (backlog **P1**) and the thin signaling service that sets it up. The
+same process also hosts a small **stats store** (backlog **P6**) — see
+[Stats store](#stats-store-backlog-p6) below.
 
 ## Why WebRTC (the decision)
 
@@ -73,22 +75,47 @@ not restructured:
 | game-launcher-web | `assets/js/players.js` | `PlayerSession` — the **hub/answerer**. Accepts one `RTCPeerConnection` per phone, answers offers, adds each to the roster on channel-open, and re-emits received intents as `intent` events. |
 | game-launcher-web | `assets/js/app.js` | Routes session `intent` events through the **same `handleIntent()`** the keyboard uses — a phone is just another intent source. |
 
-## Current limitation (backlog P2)
+## Stats store (backlog P6)
 
-The launcher launches a game by **full navigation**
-(`location.href = ../games/<id>/`), which unloads the launcher page and **drops
-the peer connection**. So today a phone drives the launcher **menu**, but not a
-**running game**. Closing this needs a **persistent shell** — the launcher
-hosting games in an iframe / in-page swap so the connection (and the
-`PlayerSession`) survives launch, with games subscribing to controller intents.
+Alongside signaling the service runs a tiny **SQLite** store (`db.js`,
+`better-sqlite3`) for the metrics the console keeps *across devices* — so it can't
+live in one browser's `localStorage`. It's a single file
+(`web-api/data/spaceconsole.db`, `DB_PATH`-overridable, git-ignored) served on the
+**same port** as signaling/app (iOS only lets a page reach its own origin, so the
+stats API must be same-origin too — the same constraint that drove single-origin
+serving in P5).
+
+```
+game (iframe) ──sc:gameover──▶ launcher ──POST /api/{play,score,result}──▶ web-api ──▶ SQLite
+                                (adds game id, room, player names)                    plays · scores · results
+```
+
+Writes are **fire-and-forget beacons** from the launcher — a stats failure never
+stalls gameplay. Games stay network-free: they call a shared `Stats` helper that
+just `postMessage`s the launcher. Tables: `plays` (popularity, solo-vs-group),
+`scores` (per-game leaderboards), `results` (2-player win/draw). API:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/api/play` | Log a launch. |
+| POST | `/api/score` | Record a leaderboard score. |
+| POST | `/api/result` | Record a 2-player result. |
+| GET | `/api/leaderboard?game=<id>` | Top scores for a game. |
+| GET | `/api/stats` | Totals + most-played games. |
+
+Same-screen 2-player rides the existing transport: two phones join the **same
+room**, the launcher gives each a stable **seat** (P1/P2) and tags relayed intents
+with it, and a shared `Roster` (`sc:players`) carries player **names** into games.
 
 ## Design intents to preserve
 
 - **Keep the relay out of the hot path** — it brokers the handshake only;
   gameplay stays peer-to-peer.
-- **No game state / auth / DB in web-api** — it stays a thin matchmaker.
+- **Signaling stays a thin, stateless matchmaker** — no game state or auth in the
+  relay path. The stats store shares the process but is a separate concern, out of
+  the signaling/gameplay path (and best-effort, so it can never block a game).
 - **One intent vocabulary** end to end; a phone is just another source feeding
-  the same `handleIntent()`.
+  the same `handleIntent()`, now tagged with the sender's seat for 2-player games.
 
 ## Deploy
 
