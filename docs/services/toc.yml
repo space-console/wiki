@@ -6,6 +6,8 @@
   href: game-controller/
 - name: games
   href: games/
+- name: landing
+  href: landing/
 - name: tetris
   href: tetris/
 - name: web-api
