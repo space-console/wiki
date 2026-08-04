@@ -201,6 +201,49 @@
     },
     {
       "type": "Conceptual",
+      "source_relative_path": "docs/services/landing/architecture.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/services/landing/architecture.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/services/landing/getting-started.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/services/landing/getting-started.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "docs/services/landing/index.md",
+      "output": {
+        ".html": {
+          "relative_path": "docs/services/landing/index.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Toc",
+      "source_relative_path": "docs/services/landing/toc.yml",
+      "output": {
+        ".html": {
+          "relative_path": "docs/services/landing/toc.html"
+        },
+        ".json": {
+          "relative_path": "docs/services/landing/toc.json"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
       "source_relative_path": "docs/services/tetris/architecture.md",
       "output": {
         ".html": {
